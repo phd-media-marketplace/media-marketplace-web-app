@@ -46,6 +46,12 @@ export default function PackageCard({ mediaPackage }: PackageCardProps) {
     const user = useAuthStore((state) => state.user);
     
     const handleViewDetails = () => {
+        if (!user) {
+            // Not signed in: encourage signup before viewing full details
+            navigate('/register-agency-or-individual');
+            return;
+        }
+
         if (user?.tenantType === "AGENCY") {
             navigate(`/agency/marketplace/${mediaPackage.id}`);
         } else if (user?.tenantType === "CLIENT") {

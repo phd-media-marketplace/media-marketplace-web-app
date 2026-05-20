@@ -10,6 +10,7 @@ import { MainLayout } from './components/layout/MainLayout';
 import AgencyOrIndividualRegister from './features/auth/pages/AgencyOrIndividualRegister';
 import MediaPartnerRegister from './features/auth/pages/MediaPartnerRegister';
 import LandingPage from './features/landing-page/pages/LandingPage';
+import LandingLayout from './features/landing-page/pages/Layout';
 import PublicMarketplacePage from './features/landing-page/pages/PublicMarketplacePage';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { tenantRoutes } from './config/routes.config';
@@ -36,11 +37,17 @@ export const router = createBrowserRouter([
     // Public routes
     {
         path: '/',
-        element: <LandingPage />
-    },
-    {
-        path: '/marketplace',
-        element: <PublicMarketplacePage />
+        element: <LandingLayout />,
+        children: [
+            {
+                index: true,
+                element: <LandingPage />
+            },
+            {
+                path: 'marketplace',
+                element: <PublicMarketplacePage />
+            },
+        ]
     },
     // {
     //     path: '/marketplace/:id',
