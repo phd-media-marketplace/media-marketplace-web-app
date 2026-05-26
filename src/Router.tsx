@@ -13,9 +13,10 @@ import LandingPage from './features/landing-page/pages/LandingPage';
 import LandingLayout from './features/landing-page/pages/Layout';
 import PublicMarketplacePage from './features/landing-page/pages/PublicMarketplacePage';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { tenantRoutes } from './config/routes.config';
+import { tenantRoutes, superAdminRoutes } from './config/routes.config';
 import { TenantRouteGuard } from './components/TenantRouteGuard';
 import type { TenantType } from './types/api';
+import { ProtectedRoute } from './components/ProtectedRoute';
 
 // Helper function to create tenant-specific protected routes
 function createTenantRoutes(tenantType: TenantType): RouteObject[] {
@@ -31,6 +32,19 @@ function createTenantRoutes(tenantType: TenantType): RouteObject[] {
       }
     ]
   } as RouteObject));
+}
+
+function createSuperAdminRoutes(): RouteObject[] {
+    return superAdminRoutes.map((route) => ({
+        path: route.path,
+        element: <ProtectedRoute allowedRoles={['SUPER_ADMIN']} />,
+        children: [
+            {
+                index: true,
+                element: route.element,
+            },
+        ],
+    } as RouteObject));
 }
 
 export const router = createBrowserRouter([
@@ -96,6 +110,12 @@ export const router = createBrowserRouter([
             ...createTenantRoutes('CLIENT'),
             // Media Partner routes
             ...createTenantRoutes('MEDIA_PARTNER'),
+        ]
+    },
+    {
+        element: <MainLayout />,
+        children: [
+            ...createSuperAdminRoutes(),
         ]
     },
     // Catch-all route for 404

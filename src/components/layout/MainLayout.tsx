@@ -8,15 +8,17 @@ import { useMe } from "@/features/auth/hooks/useMe";
 import { useAuthStore } from "@/features/auth/store/auth-store";
 import { useEffect, useMemo } from "react";
 import { getTenantConfig } from "@/config/tenant.config";
+import { getSuperAdminConfig } from "@/config/super-admin.config";
 
 export function MainLayout() {
   const user = useAuthStore((state) => state.user);
   const { data: userData, isLoading, error } = useMe();
+  const isSuperAdmin = !!user?.roles?.includes("SUPER_ADMIN");
 
   // Get tenant-specific configuration
   const tenantConfig = useMemo(() => {
-    return getTenantConfig(user?.tenantType);
-  }, [user?.tenantType]);
+    return isSuperAdmin ? getSuperAdminConfig() : getTenantConfig(user?.tenantType);
+  }, [isSuperAdmin, user?.tenantType]);
 
   // Debug logs (disabled in production)
   useEffect(() => {

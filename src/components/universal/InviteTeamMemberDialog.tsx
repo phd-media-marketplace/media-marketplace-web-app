@@ -55,6 +55,7 @@ export default function InviteTeamMemberDialog({
             ? "Update this team member's details and access role."
             : "Send an invite to onboard someone into your media partner workspace.");
     const resolvedSubmitLabel = submitLabel ?? (mode === "edit" ? "Save Changes" : "Send Invite");
+    const defaultRole = inviteRoleOptions[0]?.value ?? "";
 
     const {
         control,
@@ -64,7 +65,7 @@ export default function InviteTeamMemberDialog({
     } = useForm<InviteTeamMemberFormData>({
         defaultValues: {
             email: "",
-            role: "VIEWER",
+            role: defaultRole,
         },
     });
 
@@ -75,9 +76,9 @@ export default function InviteTeamMemberDialog({
 
         reset({
             email: initialValues?.email ?? "",
-            role: initialValues?.role ?? "VIEWER",
+            role: initialValues?.role ?? defaultRole,
         });
-    }, [initialValues?.email, initialValues?.role, open, reset]);
+    }, [defaultRole, initialValues?.email, initialValues?.role, open, reset]);
 
     const handleInvite = (email: string, role: string) => {
         onSubmit(email, role);

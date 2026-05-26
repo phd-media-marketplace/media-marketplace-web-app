@@ -1,3 +1,8 @@
+export type Roles = {
+	id: string;
+	name: string;
+}
+
 export type CompanyProfile = {
 	name: string;
 	code: string;
@@ -25,7 +30,7 @@ export type AgencyClientUserProfile = {
 	profilePictureUrl?: string;
 	tenantId: string;
 	tenantName: string;
-	roles: string[];
+	roles: Roles[];
 };
 
 export type status = "ACTIVE" | "INACTIVE" | "PENDING";
@@ -33,9 +38,9 @@ export type status = "ACTIVE" | "INACTIVE" | "PENDING";
 export type TeamMember = {
 	firstName: string;
 	lastName: string;
-	role: string;
+	role: Roles[];
 	email: string;
-	status: status;
+	isActive: boolean;
 };
 
 export type PayoutMethod = "MOMO" | "BANK" | "CRYPTO";
@@ -65,3 +70,4 @@ export type AgencyClientNotificationPreferencesFormValues = {
 	weeklySummaryEmail: boolean;
 	campaignReminderPush: boolean;
 };
+

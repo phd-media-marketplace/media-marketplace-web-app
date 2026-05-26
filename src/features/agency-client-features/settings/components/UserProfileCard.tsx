@@ -16,6 +16,10 @@ import { Camera, Save } from "lucide-react";
 
 export default function AgencyClientUserProfileCard() {
   const { firstName, lastName, email, tenantId, tenantName, roles, phoneNumber, profilePictureUrl } = useAuthStore((state) => state.user) ?? {};
+  const resolvedRoles: AgencyClientUserProfile["roles"] = (roles ?? []).map((role) => ({
+    id: role,
+    name: formatRole(role),
+  }));
 
   const { control, handleSubmit } = useForm<AgencyClientUserProfile>({
     defaultValues: {
@@ -24,7 +28,7 @@ export default function AgencyClientUserProfileCard() {
       email: email ?? "",
       tenantId: tenantId ?? "",
       tenantName: tenantName ?? "",
-      roles: roles ?? [],
+      roles: resolvedRoles,
       phoneNumber: phoneNumber ?? "",
       profilePictureUrl: profilePictureUrl ?? "",
     },
@@ -133,8 +137,8 @@ export default function AgencyClientUserProfileCard() {
                 <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
                   {(field.value ?? []).length > 0 ? (
                     (field.value ?? []).map((role) => (
-                      <Badge key={role} variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/10">
-                        {formatRole(role)}
+                      <Badge key={role.id} variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/10">
+                        {role.name}
                       </Badge>
                     ))
                   ) : (

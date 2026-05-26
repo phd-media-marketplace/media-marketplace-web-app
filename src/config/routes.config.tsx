@@ -27,6 +27,7 @@ import { MediaPartnerWorkOrdersList, MediaPartnerViewWorkOrder } from "@/feature
 import {MediaPlansList, CreateMediaPlan, EditMediaPlan, ViewMediaPlan} from "@/features/agency-client-features/media-planning";
 import { EditWorkOrder } from "@/features/agency-client-features/work-orders";
 import { ProfileSettingsPage, TeamSettingsPage, PreferencesSettingsPage } from "@/features/agency-client-features/settings/pages/index";
+import { superAdminRouteDefinitions } from "@/features/super-admin-feature/routes/super-admin.routes";
 
 import type { TenantType } from "@/types/api";
 
@@ -334,6 +335,11 @@ export const tenantRoutes: Record<TenantType, RouteConfig[]> = {
     // Media Partner-specific routes will be added here
   ],
 };
+
+export const superAdminRoutes: RouteConfig[] = superAdminRouteDefinitions.map((route) => ({
+  path: route.path,
+  element: route.element,
+}));
 
 /**
  * Get the base path prefix for a tenant type
