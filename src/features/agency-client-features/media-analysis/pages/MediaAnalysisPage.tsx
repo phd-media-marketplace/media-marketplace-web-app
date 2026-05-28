@@ -86,28 +86,34 @@ export default function MediaAnalysisPage() {
 
 				{/* Tabs */}
 				<Tabs value={activeTab} onValueChange={setActiveTab} className="mt-8">
-					<TabsList variant="line" className="border-b border-slate-200 bg-transparent justify-start gap-4">
+					<TabsList variant="line" className="border-b border-slate-200 bg-transparent justify-start gap-2 md:gap-4">
 						<TabsTrigger value="stations" className="gap-2 data-[state=active]:text-primary after:bg-primary group-data-[variant=line]/tabs-list:data-[state=active]:bg-[#9370DB]/10 rounded-none">
-							<TrendingUp className="w-4 h-4" />
-							Station Analysis
+							<TrendingUp className="w-2 h-2 md:w-4 md:h-4" />
+							<span className="text-xs md:text-sm">
+								Station Analysis
+							</span>
 						</TabsTrigger>
 						<TabsTrigger value="comparison" className="gap-2 data-[state=active]:text-primary data-[state=active]:border-primary after:bg-primary group-data-[variant=line]/tabs-list:data-[state=active]:bg-[#9370DB]/10 rounded-none">
-							<BarChart3 className="w-4 h-4" />
-							Comparison
-							{filters.selectedStationIds.length > 0 && (
-								<span className="ml-2 bg-purple-600 text-white text-xs px-2 py-1 rounded-full">
-									{filters.selectedStationIds.length}
-								</span>
-							)}
+							<BarChart3 className="w-2 h-2 md:w-4 md:h-4" />
+							<span className="text-xs md:text-sm">
+								Comparison
+								{filters.selectedStationIds.length > 0 && (
+									<span className="ml-2 bg-purple-600 text-white text-xs px-2 py-1 rounded-full">
+										{filters.selectedStationIds.length}
+									</span>
+								)}
+							</span>
 						</TabsTrigger>
 						<TabsTrigger value="programs" className="gap-2 data-[state=active]:text-primary data-[state=active]:border-primary after:bg-primary group-data-[variant=line]/tabs-list:data-[state=active]:bg-[#9370DB]/10 rounded-none" disabled={!selectedStationForPrograms}>
-							<Drama className="w-4 h-4" />
-							Program Analysis
-							{selectedStationForPrograms && (
-								<span className="ml-2 text-xs bg-slate-200 text-slate-700 px-2 py-1 rounded-full">
-									{availableStations.find((s) => s.id === selectedStationForPrograms)?.name.split(" ")[0]}
-								</span>
-							)}
+							<Drama className="w-2 h-2 md:w-4 md:h-4" />
+							<span className="text-xs md:text-sm">
+								Program Analysis
+								{selectedStationForPrograms && (
+									<span className="ml-2 text-xs bg-slate-200 text-slate-700 px-2 py-1 rounded-full">
+										{availableStations.find((s) => s.id === selectedStationForPrograms)?.name.split(" ")[0]}
+									</span>
+								)}
+							</span>
 						</TabsTrigger>
 					</TabsList>
 

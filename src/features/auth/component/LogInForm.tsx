@@ -39,7 +39,9 @@ export default function LogInForm() {
                     if (currentUser?.tenantType) {
                         const tenantPrefix = getTenantPrefix(currentUser.tenantType);
                         const loginState = location.state as { postLoginAction?: string; packageState?: unknown } | null;
+                        // Handle post-login redirection based on intended action
                         if (loginState?.postLoginAction === "create-media-plan") {
+                            // Redirect to media planning page with any necessary state
                             navigate(`${tenantPrefix}/media-planning/create`, { state: loginState.packageState });
                             return;
                         }

@@ -38,9 +38,15 @@ export const useLogin = () => {
                    throw new Error('Invalid user data received');
                }
            } catch (error) {
+               // Ensure failed profile fetch does not leave partial auth state.
+               localStorage.removeItem('accessToken');
+               localStorage.removeItem('refreshToken');
                console.error('Error fetching user data:', error);
                throw error;
            }
+        },
+        onError: (error) => {
+            console.error('Login error:', error);
         }
 
     });

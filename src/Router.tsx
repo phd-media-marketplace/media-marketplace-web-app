@@ -16,7 +16,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { tenantRoutes, superAdminRoutes } from './config/routes.config';
 import { TenantRouteGuard } from './components/TenantRouteGuard';
 import type { TenantType } from './types/api';
-import { ProtectedRoute } from './components/ProtectedRoute';
+
 
 // Helper function to create tenant-specific protected routes
 function createTenantRoutes(tenantType: TenantType): RouteObject[] {

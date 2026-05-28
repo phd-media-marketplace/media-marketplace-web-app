@@ -41,6 +41,23 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const requestUrl = originalRequest?.url || '';
+
+    const authEndpoints = [
+      '/auth/login',
+      '/auth/register-tenant',
+      '/auth/forgot-password',
+      '/auth/reset-password',
+      '/auth/verify-email',
+      '/auth/resend-verification-email',
+      '/auth/refresh',
+    ];
+
+    // Never run refresh-flow for auth endpoints; these errors should be surfaced to the form.
+    const isAuthEndpoint = authEndpoints.some((endpoint) => requestUrl.includes(endpoint));
+    if (isAuthEndpoint) {
+      return Promise.reject(error);
+    }
 
     // Handle 401 Unauthorized with token refresh
     if (error.response?.status === 401 && !originalRequest._retry) {
@@ -76,7 +93,12 @@ apiClient.interceptors.response.use(
         // Refresh failed, clear storage and redirect to login
         console.error('Token refresh failed:', refreshError);
         localStorage.clear();
-        window.location.href = "/login";
+
+        // Avoid redirect loops while already on login page.
+        if (window.location.pathname !== '/login') {
+          window.location.href = "/login";
+        }
+
         return Promise.reject(refreshError);
       }
     }
