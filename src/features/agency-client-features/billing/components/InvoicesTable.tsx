@@ -5,6 +5,7 @@ import { Eye, Send, Wallet, XCircle } from "lucide-react";
 import { useMemo } from "react";
 import type { Invoice, InvoiceStatus } from "@/types/invoice";
 import { formatCurrency, formatDate } from "@/utils/formatters";
+import NoDataCard from "@/components/universal/NoDataCard";
 
 interface InvoicesTableProps {
   invoices: Invoice[];
@@ -177,7 +178,12 @@ export function InvoicesTable({
       rowKey={(invoice) => invoice.id}
       containerClassName="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
       minTableWidthClassName="min-w-240"
-      emptyState={<p>No invoices found</p>}
+      emptyState={
+        <NoDataCard
+          title="No Invoices"
+          message ="There are no invoices found matching your filter(s)."
+        />
+      }
     />
   );
 }

@@ -42,18 +42,14 @@ export const ANNOUNCEMENT_TYPES: AnnouncementType[] = ['COMMERCIAL/PRODUCTS', 'P
 
 
 /**
- * Available time intervals
+ * Available time intervals (24 one-hour intervals)
  */
-export const TIME_INTERVAL_OPTIONS = [
-  { value: '00:00 - 05:00', label: '00:00 - 05:00' },
-  { value: '05:00 - 10:00', label: '05:00 - 10:00' },
-  { value: '10:00 - 12:00', label: '10:00 - 12:00' },
-  { value: '12:00 - 14:00', label: '12:00 - 14:00' },
-  { value: '14:00 - 19:00', label: '14:00 - 19:00' },
-  { value: '19:00 - 00:00', label: '19:00 - 00:00' },
-  { value: '05:00 - 20:00', label: '05:00 - 20:00' },
-  { value: '20:00 - 00:00', label: '20:00 - 00:00' },
-] as const;
+export const TIME_INTERVAL_OPTIONS: { value: string; label: string }[] = Array.from({ length: 24 }).map((_, i) => {
+  const start = String(i).padStart(2, '0') + ':00';
+  const end = String((i + 1) % 24).padStart(2, '0') + ':00';
+  const label = `${start} - ${end}`;
+  return { value: label, label };
+});
 
 export interface RateCardSummaryItem {
   label: string;

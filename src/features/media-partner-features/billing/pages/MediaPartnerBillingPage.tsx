@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Plus, FileText, Wallet, BanknoteX, TrendingUp, BanknoteArrowDown } from "lucide-react";
@@ -7,15 +8,18 @@ import Header from "@/components/universal/Header";
 import { formatCurrency } from "@/utils/formatters";
 import { getErrorMessage } from "@/utils/error-handler";
 import type { Invoice, InvoiceRecipientType, InvoiceStatus } from "@/types/invoice";
+import type { WorkOrderSegment } from "@/types/work-order";
 import {
   cancelInvoice,
   createInvoice,
+  listInvoices,
   generateInvoice,
   recordPayment,
   sendInvoice,
 } from "@/features/media-partner-features/billing/api";
 import { InvoiceCreatePanel, InvoiceFilters, InvoicesTable } from "@/features/media-partner-features/billing/components";
-import { buildLineItem, sampleInvoices } from "@/features/media-partner-features/billing/dummy-data";
+import Loader from "@/components/universal/Loader";
+import LoadingError from "@/components/universal/LoadingError";
 import SummaryCards from "@/components/universal/SummaryCards";
 import type { SummaryCardsProps } from "@/components/universal/SummaryCards";
 
@@ -31,10 +35,23 @@ const STATUS_FILTERS: Array<{ label: string; value: "ALL" | InvoiceStatus }> = [
   { label: "Cancelled", value: "CANCELLED" },
 ];
 
-const FALLBACK_INVOICES: Invoice[] = sampleInvoices;
+function buildLineItem(segmentName: string, unitRate: number): WorkOrderSegment {
+  return {
+    segmentId: `seg-${segmentName.toLowerCase().replace(/\s+/g, "-")}`,
+    segmentName,
+    segmentClass: "STANDARD",
+    adType: "COMMERCIAL",
+    days: ["MONDAY", "WEDNESDAY", "FRIDAY"],
+    timeSlot: "18:00 - 20:00",
+    totalSpots: 1,
+    unitRate,
+    totalAmount: unitRate,
+  };
+}
 
 export default function MediaPartnerBillingPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   // filter states
   const [search, setSearch] = useState("");
@@ -51,8 +68,26 @@ export default function MediaPartnerBillingPage() {
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
 
+  const invoicesQuery = useQuery({
+    queryKey: ["media-partner-billing", "invoices"],
+    queryFn: () => listInvoices({ page: 1, limit: 1000, sortBy: "createdAt", sortOrder: "desc" }),
+  });
+
+  const invoices = useMemo(() => invoicesQuery.data?.invoices ?? [], [invoicesQuery.data?.invoices]);
+
+  const workOrderNumbers = useMemo(() => {
+    if (!invoices) return [];
+    const uniqueNumbers = new Set<string>();
+    invoices.forEach((invoice) => {
+      if (invoice.workOrderNumber) {
+        uniqueNumbers.add(invoice.workOrderNumber);
+      }
+    });
+    return Array.from(uniqueNumbers);
+  }, [invoices]);
+
   const filteredInvoices = useMemo(() => {
-    const basedFiltered = FALLBACK_INVOICES.filter((invoice) => {
+    const basedFiltered = invoices.filter((invoice) => {
       if (statusFilter !== "ALL") {
         return invoice.status === statusFilter;
       }
@@ -71,7 +106,7 @@ export default function MediaPartnerBillingPage() {
     });
 
     return basedFiltered;
-  }, [search, statusFilter]);
+  }, [invoices, search, statusFilter]);
 
   const summary = useMemo(() => {
     const totalInvoiced = filteredInvoices.reduce((sum, invoice) => sum + invoice.totalAmount, 0);
@@ -144,6 +179,7 @@ export default function MediaPartnerBillingPage() {
         tax: { taxRate: 0, taxAmount: 0 },
         discount: 0,
         currency: "GHS",
+        notes: notes || null,
         recipientType,
         metadata: { source: "MANUAL" },
       });
@@ -153,7 +189,9 @@ export default function MediaPartnerBillingPage() {
       setWorkOrderNumber("");
       setAmount("");
       setDueDate("");
+      setNotes("");
       setCreatePopupOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["media-partner-billing"] });
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to create invoice."));
     } finally {
@@ -168,9 +206,11 @@ export default function MediaPartnerBillingPage() {
         workOrderNumber,
         dueDate: dueDate || undefined,
         currency: "GHS",
+        notes: notes || undefined,
       });
       toast.success("Invoice generated successfully");
       setCreatePopupOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["media-partner-billing"] });
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to generate invoice."));
     } finally {
@@ -182,6 +222,7 @@ export default function MediaPartnerBillingPage() {
     try {
       await sendInvoice(invoice.id, {});
       toast.success(`${invoice.invoiceNumber} sent`);
+      await queryClient.invalidateQueries({ queryKey: ["media-partner-billing"] });
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to send invoice."));
     }
@@ -195,6 +236,7 @@ export default function MediaPartnerBillingPage() {
         method: "BANK_TRANSFER",
       });
       toast.success(`Payment recorded for ${invoice.invoiceNumber}`);
+      await queryClient.invalidateQueries({ queryKey: ["media-partner-billing"] });
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to record payment."));
     }
@@ -204,9 +246,26 @@ export default function MediaPartnerBillingPage() {
     try {
       await cancelInvoice(invoice.id, { reason: "Cancelled by billing operator" });
       toast.success(`${invoice.invoiceNumber} cancelled`);
+      await queryClient.invalidateQueries({ queryKey: ["media-partner-billing"] });
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to cancel invoice."));
     }
+  }
+
+  if (invoicesQuery.isLoading) {
+    return <Loader title="Loading invoices..." message="Fetching billing records from the server." />;
+  }
+
+  if (invoicesQuery.isError) {
+    return (
+      <LoadingError
+        title="Unable to Load Billing"
+        message={getErrorMessage(invoicesQuery.error, "We could not load the invoice list.")}
+        onRetry={() => invoicesQuery.refetch()}
+        OnReturn={() => navigate("/media-partner")}
+        returnBtnText="Back to Dashboard"
+      />
+    );
   }
 
   return (
@@ -229,12 +288,14 @@ export default function MediaPartnerBillingPage() {
         notes={notes}
         onNotesChange={setNotes}
         onWorkOrderNumberChange={setWorkOrderNumber}
-        onAmountChange={setAmount}
+        // amount={amount}
+        // onAmountChange={setAmount}
         onDueDateChange={setDueDate}
         onGenerateInvoiceAndSaveAsDraft={handleCreateInvoice}
         onGenerateInvoiceAndSend={handleGenerateInvoice}
         saving={creating}
         generating={generating}
+        items={workOrderNumbers}
       />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">

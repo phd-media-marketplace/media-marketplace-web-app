@@ -11,6 +11,7 @@ import MediaAnalysisPage from "@/features/agency-client-features/media-analysis/
 import ReportingPage from "@/features/agency-client-features/reporting/pages/ReportingPage";
 import BillingPage from "@/features/agency-client-features/billing/pages/BillingPage";
 import PaymentSettingsPage from "@/features/agency-client-features/settings/pages/PaymentSettingsPage";
+import ViewInvoicePageAgencyClient from "@/features/agency-client-features/billing/pages/ViewInvoicePage";
 import MediaPartnerDashboard from "@/features/media-partner-features/dashboard/pages/MediaPartnerDashboard";
 import MediaPartnerBillingPage from "@/features/media-partner-features/billing/pages/MediaPartnerBillingPage";
 import ViewInvoicePage from "@/features/media-partner-features/billing/pages/ViewInvoicePage";
@@ -150,6 +151,10 @@ export const tenantRoutes: Record<TenantType, RouteConfig[]> = {
       element: <ProfileSettingsPage />,
     },
     {
+      path: "/agency/billing/:id",
+      element: <ViewInvoicePageAgencyClient />,
+    },
+    {
       path: "/agency/settings/teams",
       element: <TeamSettingsPage />,
     },
@@ -232,6 +237,10 @@ export const tenantRoutes: Record<TenantType, RouteConfig[]> = {
     {
       path: "/client/billing",
       element: <BillingPage />,
+    },
+    {
+      path: "/client/billing/:id",
+      element: <ViewInvoicePageAgencyClient />,
     },
     {
       path: "/client/settings/profile",

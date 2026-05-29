@@ -108,6 +108,34 @@ export function getErrorMessage(
  * @returns User-friendly login error message
  */
 export function getLoginErrorMessage(error: unknown): string {
+  // If the API explicitly indicates the user doesn't exist or returns 404,
+  // show a friendlier message prompting the user to register instead
+  if (isAxiosError(error)) {
+    const data = error.response?.data as ApiErrorResponse | undefined;
+    const status = error.response?.status;
+
+    const messageText = (
+      (data?.message && String(data.message)) ||
+      (data?.error && String(data.error)) ||
+      ''
+    ).toLowerCase();
+
+    const notRegisteredIndicators = [
+      'not registered',
+      'not found',
+      'user not found',
+      "doesn't exist",
+      'does not exist',
+      'no user',
+      'no account',
+      'account not found',
+    ];
+
+    if (status === 404 || notRegisteredIndicators.some(ind => messageText.includes(ind))) {
+      return 'You may not have registered yet — please register to proceed.';
+    }
+  }
+
   return getErrorMessage(
     error,
     "Login failed. Please check your credentials and try again."

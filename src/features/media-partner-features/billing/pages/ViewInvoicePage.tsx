@@ -1,23 +1,44 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import Header from "@/components/universal/Header";
 import { WorkOrderSegmentsTable } from "@/features/agency-client-features/work-orders/components";
-import { getInvoice } from "@/features/media-partner-features/billing/api";
-import { getSampleInvoiceById, sampleInvoices } from "@/features/media-partner-features/billing/dummy-data";
+import { getInvoice, sendInvoice } from "@/features/media-partner-features/billing/api";
 import { getErrorMessage } from "@/utils/error-handler";
 import { formatCurrency, formatDate } from "@/utils/formatters";
 import { toast } from "sonner";
 import type { Invoice } from "@/types/invoice";
 import { ArrowLeft, Send, Edit } from "lucide-react";
+import Loader from "@/components/universal/Loader";
+import LoadingError from "@/components/universal/LoadingError";
+import InvalidID from "@/components/universal/InvalidID";
 
 export default function ViewInvoicePage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { id } = useParams<{ id: string }>();
   const invoiceId = id ?? "";
-  const [invoice, setInvoice] = useState<Invoice | null>(null);
-  const [loading, setLoading] = useState(false);
+
+  const invoiceQuery = useQuery({
+    queryKey: ["media-partner-billing", "invoice", invoiceId],
+    queryFn: () => getInvoice(invoiceId),
+    enabled: Boolean(invoiceId),
+  });
+
+  const sendMutation = useMutation({
+    mutationFn: () => sendInvoice(invoiceId, {}),
+    onSuccess: async () => {
+      toast.success("Invoice sent to client successfully!");
+      await queryClient.invalidateQueries({ queryKey: ["media-partner-billing"] });
+    },
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, "Unable to send invoice."));
+    },
+  });
+
+  const invoice = invoiceQuery.data ?? null;
 
   const getStatusPillClasses = (status: Invoice["status"]) => {
     const styles: Record<Invoice["status"], string> = {
@@ -33,43 +54,36 @@ export default function ViewInvoicePage() {
     return styles[status];
   };
 
-  useEffect(() => {
-    if (!invoiceId) return;
-
-    let mounted = true;
-    async function loadInvoice() {
-      setLoading(true);
-      try {
-        const response = await getInvoice(invoiceId);
-        if (mounted) {
-          setInvoice(response);
-        }
-      } catch (error) {
-        const fallbackInvoice = getSampleInvoiceById(invoiceId) ?? sampleInvoices[0] ?? null;
-        if (mounted) {
-          setInvoice(fallbackInvoice);
-        }
-        toast.info(getErrorMessage(error, "Using sample invoice data for UI preview."));
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadInvoice();
-    return () => {
-      mounted = false;
-    };
-  }, [invoiceId]);
-
   const outstandingAmount = useMemo(() => {
     if (!invoice) return 0;
     return Math.max(invoice.totalAmount - invoice.paidAmount, 0);
   }, [invoice]);
 
-  if (loading) {
-    return <div className="py-10 text-sm text-slate-500">Loading invoice...</div>;
+  if (!invoiceId) {
+    return (
+      <InvalidID
+        title="Invalid Invoice"
+        message="A valid invoice ID is required."
+        btnText="Back to Billing"
+        redirectPath="/media-partner/billing"
+      />
+    );
+  }
+
+  if (invoiceQuery.isLoading) {
+    return <Loader title="Loading invoice..." message="Fetching invoice details from the server." />;
+  }
+
+  if (invoiceQuery.isError) {
+    return (
+      <LoadingError
+        title="Unable to Load Invoice"
+        message={getErrorMessage(invoiceQuery.error, "We could not load this invoice.")}
+        onRetry={() => invoiceQuery.refetch()}
+        OnReturn={() => navigate("/media-partner/billing")}
+        returnBtnText="Back to Billing"
+      />
+    );
   }
 
   if (!invoice) {
@@ -82,9 +96,8 @@ export default function ViewInvoicePage() {
   }
 
   const handleSendToClient = () => {
-    //Actually send the invoice to client via API call here
-    toast.success("Invoice sent to client successfully!");
-  }
+    sendMutation.mutate();
+  };
 
   return (
     <div className="space-y-6">

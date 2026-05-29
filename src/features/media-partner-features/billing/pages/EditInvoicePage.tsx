@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -7,21 +8,37 @@ import { Textarea } from "@/components/ui/textarea";
 import Header from "@/components/universal/Header";
 import { WorkOrderSegmentsTable } from "@/features/agency-client-features/work-orders/components";
 import { getInvoice, updateInvoice } from "@/features/media-partner-features/billing/api";
-import { getSampleInvoiceById, sampleInvoices } from "@/features/media-partner-features/billing/dummy-data";
 import { getErrorMessage } from "@/utils/error-handler";
 import { formatCurrency, formatDate } from "@/utils/formatters";
 import { toast } from "sonner";
 import type { Invoice } from "@/types/invoice";
+import Loader from "@/components/universal/Loader";
+import LoadingError from "@/components/universal/LoadingError";
+import InvalidID from "@/components/universal/InvalidID";
 
 export default function EditInvoicePage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { id } = useParams<{ id: string }>();
   const invoiceId = id ?? "";
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [invoice, setInvoice] = useState<Invoice | null>(null);
-  const [dueDate, setDueDate] = useState("");
-  const [notes, setNotes] = useState("");
+  const invoiceQuery = useQuery({
+    queryKey: ["media-partner-billing", "invoice", invoiceId],
+    queryFn: () => getInvoice(invoiceId),
+    enabled: Boolean(invoiceId),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: (payload: { dueDate: string; notes: string | null }) =>
+      updateInvoice(invoiceId, payload),
+    onSuccess: async () => {
+      toast.success("Invoice updated");
+      await queryClient.invalidateQueries({ queryKey: ["media-partner-billing"] });
+      navigate(`/media-partner/billing/${invoiceId}`);
+    },
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, "Unable to update invoice."));
+    },
+  });
 
   const getStatusPillClasses = (status: Invoice["status"]) => {
     const styles: Record<Invoice["status"], string> = {
@@ -37,68 +54,40 @@ export default function EditInvoicePage() {
     return styles[status];
   };
 
-  useEffect(() => {
+  async function handleSave(payload: { dueDate: string; notes: string | null }) {
     if (!invoiceId) return;
 
-    let mounted = true;
-    async function loadInvoice() {
-      setLoading(true);
-      try {
-        const invoiceData = await getInvoice(invoiceId);
-        if (mounted) {
-          setInvoice(invoiceData);
-          setDueDate(invoiceData.dueDate.slice(0, 10));
-          setNotes(invoiceData.notes || "");
-        }
-      } catch (error) {
-        const fallbackInvoice = getSampleInvoiceById(invoiceId) ?? sampleInvoices[0] ?? null;
-        if (mounted && fallbackInvoice) {
-          setInvoice(fallbackInvoice);
-          setDueDate(fallbackInvoice.dueDate.slice(0, 10));
-          setNotes(fallbackInvoice.notes || "");
-        }
-        toast.info(getErrorMessage(error, "Using sample invoice data for UI preview."));
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadInvoice();
-    return () => {
-      mounted = false;
-    };
-  }, [invoiceId]);
-
-  const outstandingAmount = useMemo(() => {
-    if (!invoice) return 0;
-    return Math.max(invoice.totalAmount - invoice.paidAmount, 0);
-  }, [invoice]);
-
-  async function handleSave() {
-    if (!invoiceId) return;
-
-    setSaving(true);
-    try {
-      await updateInvoice(invoiceId, {
-        dueDate,
-        notes: notes || null,
-      });
-      toast.success("Invoice updated");
-      navigate(`/media-partner/billing/${invoiceId}`);
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to update invoice."));
-    } finally {
-      setSaving(false);
-    }
+    await updateMutation.mutateAsync(payload);
   }
 
-  if (loading) {
-    return <div className="py-10 text-sm text-slate-500">Loading invoice...</div>;
+  if (!invoiceId) {
+    return (
+      <InvalidID
+        title="Invalid Invoice"
+        message="A valid invoice ID is required."
+        btnText="Back to Billing"
+        redirectPath="/media-partner/billing"
+      />
+    );
   }
 
-  if (!invoice) {
+  if (invoiceQuery.isLoading) {
+    return <Loader title="Loading invoice..." message="Fetching invoice details from the server." />;
+  }
+
+  if (invoiceQuery.isError) {
+    return (
+      <LoadingError
+        title="Unable to Load Invoice"
+        message={getErrorMessage(invoiceQuery.error, "We could not load this invoice.")}
+        onRetry={() => invoiceQuery.refetch()}
+        OnReturn={() => navigate("/media-partner/billing")}
+        returnBtnText="Back to Billing"
+      />
+    );
+  }
+
+  if (!invoiceQuery.data) {
     return (
       <div className="space-y-4 py-10">
         <p className="text-sm text-slate-600">Invoice not found.</p>
@@ -107,12 +96,61 @@ export default function EditInvoicePage() {
     );
   }
 
+  const invoice = invoiceQuery.data;
+
+  return (
+    <EditInvoiceForm
+      invoice={invoice}
+      isSaving={updateMutation.isPending}
+      onSave={handleSave}
+      onCancel={() => navigate(`/media-partner/billing/${invoice.id}`)}
+      onBack={() => navigate("/media-partner/billing")}
+      getStatusPillClasses={getStatusPillClasses}
+    />
+  );
+}
+
+interface EditInvoiceFormProps {
+  invoice: Invoice;
+  isSaving: boolean;
+  onSave: (payload: { dueDate: string; notes: string | null }) => Promise<void>;
+  onCancel: () => void;
+  onBack: () => void;
+  getStatusPillClasses: (status: Invoice["status"]) => string;
+}
+
+function EditInvoiceForm({
+  invoice,
+  isSaving,
+  onSave,
+  onCancel,
+  onBack,
+  getStatusPillClasses,
+}: EditInvoiceFormProps) {
+  const [dueDate, setDueDate] = useState(invoice.dueDate.slice(0, 10));
+  const [notes, setNotes] = useState(invoice.notes || "");
+
+  const outstandingAmount = useMemo(() => {
+    return Math.max(invoice.totalAmount - invoice.paidAmount, 0);
+  }, [invoice]);
+
+  async function handleSave() {
+    await onSave({
+      dueDate,
+      notes: notes || null,
+    });
+  }
+
   return (
     <div className="space-y-6">
+      <Button variant="ghost" onClick={onBack} className="flex items-center text-sm text-primary hover:bg-primary hover:text-white ">
+        <span className="mr-1">Back</span>
+      </Button>
+
       <Header
         title={invoice.invoiceNumber}
         description={`Issued on ${formatDate(invoice.issueDate)}`}
-        returnTofunc={() => navigate(`/media-partner/billing/${invoice.id}`)}
+        returnTofunc={onCancel}
         backbtnText="Back to Invoice"
       />
 
@@ -230,9 +268,9 @@ export default function EditInvoicePage() {
       </Card>
 
       <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={() => navigate(`/media-partner/billing/${invoice.id}`)}>Cancel</Button>
-        <Button onClick={handleSave} disabled={saving || !dueDate} className="bg-primary text-white hover:bg-primary/90">
-          {saving ? "Saving..." : "Save Changes"}
+        <Button variant="outline" onClick={onCancel}>Cancel</Button>
+        <Button onClick={handleSave} disabled={isSaving || !dueDate} className="bg-primary text-white hover:bg-primary/90">
+          {isSaving ? "Saving..." : "Save Changes"}
         </Button>
       </div>
     </div>

@@ -9,6 +9,7 @@ import {
   CampaignSummaryCards,
   CampaignsTable,
 } from "../components";
+import Header from "@/components/universal/Header";
 
 /**
  * CampaignsList Component
@@ -67,6 +68,16 @@ export default function CampaignsList() {
           </Button>
         </div>
       </div>
+      <Header
+        title="All Campaigns"
+        description="View and manage all your campaigns in one place. Use the filters to find specific campaigns or check the summary cards for a quick overview of your campaign performance."
+        backIcon={Plus}
+        backbtnText="Create Campaign"
+        returnTofunc={() => alert("Create Campaign clicked")}
+        ctaIcon = {Download}
+        ctabtnText="Export Report"
+        ctaFunc={() => alert("Export Report clicked")}
+      />
 
       {/* Filters */}
       <Card>

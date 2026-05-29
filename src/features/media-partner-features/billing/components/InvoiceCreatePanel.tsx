@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { FileText, Calendar, MessageSquare, Zap } from "lucide-react";
+import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
+
 
 interface InvoiceCreatePanelProps {
   open: boolean;
@@ -19,12 +21,14 @@ interface InvoiceCreatePanelProps {
   notes: string;
   onNotesChange: (notes: string) => void;
   onWorkOrderNumberChange: (workOrderNumber: string) => void;
-  onAmountChange: (amount: string) => void;
+  // amount?: string;
+  // onAmountChange: (amount: string) => void;
   onDueDateChange: (dueDate: string) => void;
   onGenerateInvoiceAndSend: () => void;
   onGenerateInvoiceAndSaveAsDraft: () => void;
   saving: boolean;
   generating: boolean;
+  items: string[];
 }
 
 export function InvoiceCreatePanel({
@@ -35,11 +39,14 @@ export function InvoiceCreatePanel({
   notes,
   onNotesChange,
   onWorkOrderNumberChange,
+  // amount,
+  // onAmountChange,
   onDueDateChange,
   onGenerateInvoiceAndSend,
   onGenerateInvoiceAndSaveAsDraft,
   saving,
   generating,
+  items
 }: InvoiceCreatePanelProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -57,12 +64,33 @@ export function InvoiceCreatePanel({
               <FileText className="w-4 h-4 text-primary" />
               Work Order Number
             </label>
-            <Input
-              placeholder="Enter work order number"
-              value={workOrderNumber}
-              onChange={(event) => onWorkOrderNumberChange(event.target.value)}
-              className="input-field"
-            />
+            <Combobox value={items.length === 0 ? "" : workOrderNumber} onValueChange={(v) => onWorkOrderNumberChange(String(v))}>
+              <ComboboxInput
+                placeholder="Search or Select WO Number"
+                showClear={!!workOrderNumber}
+                onChange={(e) => onWorkOrderNumberChange((e.target as HTMLInputElement).value)}
+              />
+              {items.length === 0 && <ComboboxEmpty>No results found</ComboboxEmpty>}
+              <ComboboxContent>
+                <ComboboxList>
+                  {items.map((wo) => (
+                    <ComboboxItem key={wo} value={wo}>
+                      {wo}
+                    </ComboboxItem>
+                  ))}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
+            {/* <div className="mt-2">
+              <label className="flex items-center gap-2 text-sm font-semibold text-gray-700">Amount</label>
+              <Input
+                type="number"
+                placeholder="Enter amount"
+                value={amount ?? ""}
+                onChange={(e) => onAmountChange(e.target.value)}
+                className="input-field"
+              />
+            </div> */}
           </div>
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm font-semibold text-gray-700">
